@@ -23,6 +23,7 @@ class FfmpegCapabilityInspectorTest {
                   *-filters*) printf ' ... scale V->V scale video\\n ... aresample A->A resample audio\\n';;
                   *-muxers*) printf ' E mp4 MP4 format\\n E matroska Matroska format\\n E wav WAV format\\n';;
                   *-demuxers*) printf ' D mov MOV format\\n D matroska Matroska format\\n';;
+                  *-hwaccels*) printf 'Hardware acceleration methods:\\ncuda\\nvaapi\\n';;
                 esac
                 """);
         var report = new FfmpegCapabilityInspector(executable.toString(), Duration.ofSeconds(1)).inspect();
@@ -36,6 +37,8 @@ class FfmpegCapabilityInspectorTest {
         assertTrue(report.filters().contains("aresample"));
         assertTrue(report.muxers().contains("mp4"));
         assertTrue(report.demuxers().contains("mov"));
+        assertTrue(report.advertisedHardwareAccelerationMethods().contains("cuda"));
+        assertTrue(report.advertisedHardwareAccelerationMethods().contains("vaapi"));
         var descriptor = report.providerDescriptor(10);
         assertEquals(ProviderAvailability.AVAILABLE, descriptor.availability());
         assertTrue(descriptor.supports(MediaCapability.VIDEO_DECODE));
@@ -49,11 +52,12 @@ class FfmpegCapabilityInspectorTest {
         Path executable = script("""
                 case "$*" in
                   *-version*) echo 'ffmpeg version minimal';;
-                  *-decoders*|*-encoders*|*-filters*|*-muxers*|*-demuxers*) echo 'no entries';;
+                  *-decoders*|*-encoders*|*-filters*|*-muxers*|*-demuxers*|*-hwaccels*) echo 'no entries';;
                 esac
                 """);
         var report = new FfmpegCapabilityInspector(executable.toString(), Duration.ofSeconds(1)).inspect();
         assertTrue(report.verifiedCapabilities().isEmpty());
+        assertTrue(report.advertisedHardwareAccelerationMethods().isEmpty());
         assertThrows(IllegalStateException.class, () -> report.providerDescriptor(1));
     }
 

@@ -3,7 +3,10 @@ package tech.kayys.manazir.media.runtime;
 import java.util.List;
 import java.util.Set;
 
-/** Immutable capability evidence collected from one FFmpeg executable. */
+/**
+ * Immutable capability evidence collected from one FFmpeg executable.
+ * Hardware method names are build-advertisement evidence only, not device or operation verification.
+ */
 public record FfmpegCapabilityReport(
         String executable,
         String version,
@@ -14,6 +17,7 @@ public record FfmpegCapabilityReport(
         Set<String> filters,
         Set<String> muxers,
         Set<String> demuxers,
+        Set<String> advertisedHardwareAccelerationMethods,
         List<String> diagnostics) {
 
     public FfmpegCapabilityReport {
@@ -26,6 +30,7 @@ public record FfmpegCapabilityReport(
         filters = Set.copyOf(filters);
         muxers = Set.copyOf(muxers);
         demuxers = Set.copyOf(demuxers);
+        advertisedHardwareAccelerationMethods = Set.copyOf(advertisedHardwareAccelerationMethods);
         diagnostics = List.copyOf(diagnostics);
     }
 
@@ -44,6 +49,7 @@ public record FfmpegCapabilityReport(
         if (filters.contains("aresample") || filters.contains("aformat")) result.add(MediaCapability.AUDIO_RESAMPLE);
         if (!muxers.isEmpty()) result.add(MediaCapability.MUX);
         if (!demuxers.isEmpty()) result.add(MediaCapability.DEMUX);
+        // Deliberately do not infer HARDWARE_ACCELERATION from -hwaccels.
         return Set.copyOf(result);
     }
 
