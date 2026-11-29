@@ -24,6 +24,7 @@ public final class FfmpegCapabilityInspector {
     private static final Pattern CODEC = Pattern.compile("^\\s*([A-Z.]{6})\\s+([A-Za-z0-9_.-]+)\\s+.*$");
     private static final Pattern FILTER = Pattern.compile("^\\s*([TSC.]{3})\\s+([A-Za-z0-9_.-]+)\\s+.*$");
     private static final Pattern FORMAT = Pattern.compile("^\\s*([D.E]{1,2})\\s+([A-Za-z0-9_,.-]+)\\s+.*$");
+    private static final Pattern HARDWARE_METHOD = Pattern.compile("^[A-Za-z][A-Za-z0-9_.-]*$");
 
     private final String executable;
     private final Duration timeout;
@@ -48,6 +49,7 @@ public final class FfmpegCapabilityInspector {
         String filters = run("-hide_banner", "-filters");
         String muxers = run("-hide_banner", "-muxers");
         String demuxers = run("-hide_banner", "-demuxers");
+        String hardwareAccelerators = run("-hide_banner", "-hwaccels");
 
         Set<String> videoDecoders = codecs(decoders, 'V');
         Set<String> audioDecoders = codecs(decoders, 'A');
@@ -56,12 +58,16 @@ public final class FfmpegCapabilityInspector {
         Set<String> filterNames = entries(filters, FILTER, 2);
         Set<String> muxerNames = formats(muxers, 'E');
         Set<String> demuxerNames = formats(demuxers, 'D');
+        Set<String> hardwareMethods = hardwareMethods(hardwareAccelerators);
         List<String> diagnostics = new ArrayList<>();
         if (videoDecoders.isEmpty()) diagnostics.add("FFmpeg reports no video decoders");
         if (audioDecoders.isEmpty()) diagnostics.add("FFmpeg reports no audio decoders");
         if (filterNames.isEmpty()) diagnostics.add("FFmpeg reports no filters");
+        if (!hardwareMethods.isEmpty()) {
+            diagnostics.add("FFmpeg advertises hardware acceleration methods; device availability and operation support are unverified");
+        }
         return new FfmpegCapabilityReport(executable, version, videoDecoders, audioDecoders,
-                videoEncoders, audioEncoders, filterNames, muxerNames, demuxerNames, diagnostics);
+                videoEncoders, audioEncoders, filterNames, muxerNames, demuxerNames, hardwareMethods, diagnostics);
     }
 
     private String run(String... arguments) throws FfmpegInspectionException {
@@ -122,10 +128,7 @@ public final class FfmpegCapabilityInspector {
         Set<String> result = new LinkedHashSet<>();
         for (String line : output.lines().toList()) {
             Matcher matcher = CODEC.matcher(line);
-            if (matcher.matches()) {
-                String flags = matcher.group(1);
-                if (flags.charAt(0) == mediaType) result.add(matcher.group(2));
-            }
+            if (matcher.matches() && matcher.group(1).charAt(0) == mediaType) result.add(matcher.group(2));
         }
         return Set.copyOf(result);
     }
@@ -146,6 +149,18 @@ public final class FfmpegCapabilityInspector {
         for (String line : output.lines().toList()) {
             Matcher matcher = pattern.matcher(line);
             if (matcher.matches()) result.add(matcher.group(nameGroup));
+        }
+        return Set.copyOf(result);
+    }
+
+    private static Set<String> hardwareMethods(String output) {
+        Set<String> result = new LinkedHashSet<>();
+        for (String line : output.lines().toList()) {
+            String candidate = line.trim();
+            if (!candidate.isEmpty() && !candidate.equalsIgnoreCase("Hardware acceleration methods:")
+                    && HARDWARE_METHOD.matcher(candidate).matches()) {
+                result.add(candidate.toLowerCase(java.util.Locale.ROOT));
+            }
         }
         return Set.copyOf(result);
     }
