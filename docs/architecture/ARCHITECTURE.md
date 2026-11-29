@@ -30,7 +30,7 @@ The public probe port lives under `tech.kayys.manazir.media.probe`; the initial 
 `MediaProviderRegistry<T>` is an explicit, immutable registry of provider instances and descriptors. A descriptor declares provider ID, supported `MediaCapability` values, availability evidence, priority and diagnostic. The registry itself never discovers providers, loads native libraries or executes tools.
 
 - `ExecutableAvailabilityCheck` explicitly runs an executable's `-version` command with a timeout. It establishes only that the process can run; it does not prove codec, container, decode, encode or filter support.
-- `FfmpegCapabilityInspector` separately runs bounded FFmpeg listing commands for decoders, encoders, filters, muxers and demuxers. The immutable report retains operation names and version evidence, and can create a descriptor for explicit registration.
+- `FfmpegCapabilityInspector` separately runs bounded FFmpeg listing commands for decoders, encoders, filters, muxers, demuxers and hardware acceleration methods. The immutable report retains operation names and version evidence, and can create a descriptor for explicit registration.
 - Decoder and encoder tables are parsed independently; a codec appearing in a table is evidence that the build advertises it, not proof that a particular input will decode or encode successfully.
 - The report derives broad operation capabilities from non-empty media-specific tables and named filters. It does not infer hardware acceleration or successful operation for every codec/container combination.
 - Inspection has per-command timeouts and a 2 MiB combined stdout/stderr capture limit. Failures are structured (unavailable executable, command failure, timeout, output limit, interruption).
