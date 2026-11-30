@@ -12,7 +12,13 @@ The first extraction operation decodes one video frame from a local media source
 - The initial formats are PNG and JPEG.
 - The destination must be an absolute path in an existing writable directory and must not already exist. The provider renders to a sibling temporary file, validates the image, and then moves it into place without requesting replacement.
 - The provider passes arguments directly (no shell), uses input-side seeking with `-copyts`, captures bounded `showinfo` diagnostics to recover the decoded frame PTS/time base, selects exactly one video frame, applies a timeout, and asks FFmpeg to cap output size. The final artifact size is checked independently.
-- Only local `file:` sources are supported in this first slice. Remote protocols, audio extraction, frame sequences, and native FFM decoding are not included.
+- Only local `file:` sources are supported in this first slice. Remote protocols, audio extraction, and native FFM decoding are not included.
+
+## Ordered frame sequences
+
+`FrameSequenceRequest` accepts 1–10,000 strictly increasing rational timestamps for one source and video stream. `SequentialFrameSequenceExtractor` maps them to deterministic `<prefix>-NNNNNN.<ext>` outputs and delegates to the single-frame port. This keeps the sequence API backend-neutral and bounds concurrent decoding to one frame operation at a time.
+
+The sequence is fail-fast, not transactional: if frame N fails, `FrameSequenceExtractionException` exposes the zero-based failed index and immutable completed-artifact list. Those artifacts remain on disk and are owned by the caller, who decides whether to keep or remove them. The per-frame timeout is applied to each extraction; it is not an overall sequence deadline.
 
 ## Capability-routed facade
 
