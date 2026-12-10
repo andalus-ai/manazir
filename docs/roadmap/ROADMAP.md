@@ -23,7 +23,8 @@ The roadmap separates portable handwritten media APIs from generated native ABI 
 - [ ] Define and test the supported FFmpeg ABI/version matrix.
 - [x] Add bounded FFmpeg decoder, encoder, filter, muxer and demuxer capability-table inspection.
 - [x] Record FFmpeg's advertised hardware acceleration methods separately from usable capabilities; this is build evidence only.
-- [ ] Add platform-specific device discovery and real execution probes before advertising hardware acceleration.
+- [x] Add conservative Linux DRM/NVIDIA device-node inventory, separate from FFmpeg build evidence.
+- [ ] Add platform-specific device/API initialization and real execution probes before advertising hardware acceleration.
 - [ ] Add native integration CI after the platform matrix is pinned.
 
 **Exit criteria:** a clean checkout builds reproducibly; ordinary API types load without native libraries; supported native environments report verified component API surfaces; exact timestamp semantics are tested.
