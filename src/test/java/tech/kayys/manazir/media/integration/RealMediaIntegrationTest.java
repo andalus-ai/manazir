@@ -25,6 +25,9 @@ import tech.kayys.manazir.media.probe.FrameRate;
 import tech.kayys.manazir.media.probe.MediaProbeException;
 import tech.kayys.manazir.media.probe.MediaProbeRequest;
 import tech.kayys.manazir.media.probe.MediaStreamType;
+import tech.kayys.manazir.media.probe.FfprobeTimestampEnumerator;
+import tech.kayys.manazir.media.probe.TimestampEnumerationRequest;
+import tech.kayys.manazir.media.probe.TimestampRecordKind;
 import tech.kayys.manazir.media.time.MediaTimestamp;
 import tech.kayys.manazir.media.time.RationalTimeBase;
 
@@ -90,6 +93,23 @@ class RealMediaIntegrationTest {
         List<Long> gaps = new ArrayList<>();
         for (int i = 1; i < pts.size(); i++) gaps.add(pts.get(i) - pts.get(i - 1));
         assertTrue(gaps.stream().distinct().count() > 1, "VFR fixture must have non-uniform frame timestamp gaps");
+
+        var videoStream = result.streams().getFirst();
+        var streamTimeBase = videoStream.timeBase().orElseThrow();
+        var timestampEnumerator = new FfprobeTimestampEnumerator();
+        var decodedFrames = timestampEnumerator.enumerate(TimestampEnumerationRequest.defaults(
+                vfr.toUri(), videoStream.index(), streamTimeBase, TimestampRecordKind.DECODED_FRAME));
+        assertTrue(decodedFrames.entries().size() >= 5);
+        assertEquals(pts.getFirst(), decodedFrames.entries().getFirst()
+                .presentationTimestamp().orElseThrow().ticks());
+        assertTrue(decodedFrames.entries().stream().allMatch(entry ->
+                entry.presentationTimestamp().orElseThrow().timeBase().equals(streamTimeBase)));
+
+        var packets = timestampEnumerator.enumerate(TimestampEnumerationRequest.defaults(
+                vfr.toUri(), videoStream.index(), streamTimeBase, TimestampRecordKind.PACKET));
+        assertFalse(packets.entries().isEmpty());
+        assertTrue(packets.entries().stream().allMatch(entry ->
+                entry.presentationTimestamp().isPresent() || entry.decodeTimestamp().isPresent()));
 
         Path framePath = tempDir.resolve("extracted.png");
         var artifact = new FfmpegFrameExtractor().extract(new FrameExtractionRequest(

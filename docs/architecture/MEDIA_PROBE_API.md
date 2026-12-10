@@ -41,15 +41,15 @@ This is a metadata-only process adapter. It does not decode or extract media, su
 Dalang maps `MediaContainerInfo` and `MediaStreamInfo` into its own media-domain records. It should preserve timebases and ticks exactly and keep its own domain types at its public boundary. No dependency from Manazir to Dalang is permitted.
 
 
-## Timestamp enumeration contract
+## Packet and decoded-frame timestamp enumeration
 
-The separate MediaTimestampEnumerator port enumerates one selected stream in one explicit event domain:
+MediaTimestampEnumerator is a separate backend-neutral port because enumerating timestamp observations is distinct from container/stream metadata probing. TimestampEnumerationRequest requires a stream index and the exact RationalTimeBase obtained from that stream's MediaStreamInfo; it also carries a record kind, maximum entry count, JSON byte budget and timeout.
 
-- PACKET means demuxed compressed packet observations. PTS and DTS are packet timestamps and must remain distinct.
-- DECODED_FRAME means timestamps attached to decoded frames. It is not interchangeable with packet PTS/DTS.
-- MediaTimestampEnumerationRequest bounds wall-clock time, output bytes and entry count (1–1,000,000).
-- MediaTimestampEntry preserves a stable zero-based observation ordinal, optional presentation timestamp, optional decode timestamp, optional duration and key-frame evidence. Negative timestamps are valid.
-- Every timestamp retains the selected stream's exact rational timebase. Missing PTS/DTS/duration are absent; frame-rate metadata is never used to synthesize them.
-- A successful MediaTimestampEnumerationResult is complete and ordered by observation ordinal. A provider that reaches a configured limit must raise MediaTimestampEnumerationException with RESOURCE_LIMIT; it must not silently return a partial result.
+- PACKET records expose packet PTS, DTS and duration ticks.
+- DECODED_FRAME records expose FFprobe's best_effort_timestamp as presentation time, pkt_dts as decode time, and decoded-frame duration where available.
+- Each timestamp remains an integer MediaTimestamp on the supplied stream timebase. Missing PTS/DTS/duration remains absent; no frame-rate interpolation or timestamp synthesis occurs.
+- Result ordinals preserve FFprobe's source order. They are not sorted by PTS, since decode and presentation order can differ.
+- FfprobeTimestampEnumerator accepts local file: URIs, passes argv directly, applies a wall-clock timeout, bounds JSON stdout and stderr, and rejects a result exceeding maxEntries.
+- maxEntries bounds returned records; maxJsonBytes independently bounds captured JSON. A resource-limit failure is explicit rather than silently returning an incomplete prefix.
 
-This PR defines the portable contract only. It does not yet implement FFprobe -show_packets / -show_frames, packet-to-frame correlation, native FFM enumeration, or end-to-end real-media validation. Those are separate follow-up work so the public semantics can be reviewed before committing to backend-specific behavior.
+The caller must use the timebase from the same source stream probe. The process adapter does not re-probe metadata or guess a timebase. Packet timestamps are packet-level observations; decoded-frame timestamps are post-demux/decode observations. Neither is interchangeable with container start/duration metadata.
