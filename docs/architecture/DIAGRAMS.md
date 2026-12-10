@@ -80,3 +80,18 @@ flowchart LR
  Arena --> Close[Deterministic close]
 ```
 Native segments never escape their owner lifetime. Public APIs expose owned data or explicit closeable resources.
+
+
+## Timestamp enumeration and provenance boundaries
+```mermaid
+flowchart TD
+ Q[Timestamp enumeration request] --> K{Requested event domain}
+ K -->|PACKET| P[Demuxed packet observations]
+ K -->|DECODED_FRAME| F[Decoded frame observations]
+ P --> E[Ordered timestamp entries]
+ F --> E
+ E --> T[Preserve stream rational timebase]
+ T --> O[PTS / DTS / duration remain independently optional]
+ O --> R[Complete result or structured resource-limit failure]
+ R --> C[Consumer correlates only with explicit evidence]
+```

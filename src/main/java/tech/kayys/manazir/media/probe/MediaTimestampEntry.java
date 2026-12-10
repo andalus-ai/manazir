@@ -4,20 +4,35 @@ import java.util.Objects;
 import java.util.Optional;
 import tech.kayys.manazir.media.time.MediaTimestamp;
 
-/** One packet or decoded-frame timestamp observation; presentation and decode clocks remain distinct. */
-public record MediaTimestampEntry(int streamIndex, long ordinal, TimestampRecordKind recordKind,
-        Optional<MediaTimestamp> presentationTimestamp, Optional<MediaTimestamp> decodeTimestamp,
-        Optional<MediaTimestamp> duration) {
+/**
+ * One packet or decoded-frame timestamp observation.
+ *
+ * <p>Values retain their native stream time base. Missing PTS/DTS/duration
+ * remain absent; callers must not synthesize timestamps from frame rate.</p>
+ */
+public record MediaTimestampEntry(
+        long ordinal,
+        Optional<MediaTimestamp> presentationTimestamp,
+        Optional<MediaTimestamp> decodeTimestamp,
+        Optional<MediaTimestamp> duration,
+        boolean keyFrame) {
+
     public MediaTimestampEntry {
-        if (streamIndex < 0 || ordinal < 0) throw new IllegalArgumentException("streamIndex and ordinal must not be negative");
-        Objects.requireNonNull(recordKind, "recordKind");
+        if (ordinal < 0) throw new IllegalArgumentException("ordinal must not be negative");
         presentationTimestamp = Objects.requireNonNull(presentationTimestamp, "presentationTimestamp");
         decodeTimestamp = Objects.requireNonNull(decodeTimestamp, "decodeTimestamp");
         duration = Objects.requireNonNull(duration, "duration");
-        duration.ifPresent(value -> { if (value.ticks() < 0) throw new IllegalArgumentException("duration must not be negative"); });
-        var timeBase = presentationTimestamp.map(MediaTimestamp::timeBase).or(() -> decodeTimestamp.map(MediaTimestamp::timeBase)).or(() -> duration.map(MediaTimestamp::timeBase));
-        if (timeBase.isPresent() && (presentationTimestamp.filter(t -> !t.timeBase().equals(timeBase.get())).isPresent()
-                || decodeTimestamp.filter(t -> !t.timeBase().equals(timeBase.get())).isPresent()
-                || duration.filter(t -> !t.timeBase().equals(timeBase.get())).isPresent())) throw new IllegalArgumentException("timestamp time bases must match");
+        if (presentationTimestamp.isEmpty() && decodeTimestamp.isEmpty()) {
+            throw new IllegalArgumentException("at least one of PTS or DTS must be present");
+        }
+        var timeBase = presentationTimestamp.map(MediaTimestamp::timeBase)
+                .orElseGet(() -> decodeTimestamp.orElseThrow().timeBase());
+        decodeTimestamp.ifPresent(value -> {
+            if (!value.timeBase().equals(timeBase)) throw new IllegalArgumentException("PTS and DTS must use the same stream time base");
+        });
+        duration.ifPresent(value -> {
+            if (!value.timeBase().equals(timeBase)) throw new IllegalArgumentException("duration must use the same stream time base");
+            if (value.ticks() < 0) throw new IllegalArgumentException("duration must not be negative");
+        });
     }
 }
