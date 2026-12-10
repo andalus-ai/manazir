@@ -66,3 +66,11 @@ The roadmap separates portable handwritten media APIs from generated native ABI 
 - [ ] Add native leak/resource lifecycle tests and concurrency tests.
 - [ ] Publish versioned Java API and compatibility policy.
 - [ ] Provide examples and integration tests for Dalang without introducing Dalang dependencies into Manazir.
+
+
+## Hardware verification follow-up
+
+- [x] Add a typed, bounded H.264 encode smoke-test API for VAAPI and NVENC with per-invocation evidence.
+- [ ] Add opt-in integration tests on representative VAAPI and NVIDIA hardware runners.
+- [ ] Add hardware decode verification and broaden codec/format coverage only when fixture and device matrices are available.
+- [ ] Define freshness/expiry and policy for using successful operation evidence during provider registration; do not infer a permanent global capability from a one-time probe.

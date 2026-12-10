@@ -37,3 +37,8 @@ Inspect generated source/provenance first. Establish reproducible build and test
 
 ## Definition of done
 Public contract has lifecycle, failure, cancellation, resource and compatibility semantics; tests and examples cover it; docs and roadmap are updated; no unverified native compatibility claims.
+
+
+## Hardware capability evidence
+
+Keep FFmpeg build advertisement, OS device-node inventory, hardware API initialization, and successful codec operations as distinct evidence. FfmpegHardwareOperationVerifier currently supports only bounded H.264 encode smoke tests for VAAPI and NVENC. Do not accept arbitrary FFmpeg arguments/filter graphs, do not silently select devices, and do not mutate provider registries from a probe. A successful report is scoped to the requested method/codec/encode invocation and host; fake-executable tests prove process orchestration only, never hardware availability. Do not advertise a broad or permanent HARDWARE_ACCELERATION capability from these reports without an explicit policy and freshness model.
