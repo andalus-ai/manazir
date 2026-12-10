@@ -31,13 +31,13 @@ public record MediaTimestampEnumerationResult(
             if (!ordinals.add(entry.ordinal())) throw new IllegalArgumentException("duplicate timestamp ordinal: " + entry.ordinal());
             if (entry.ordinal() <= previous) throw new IllegalArgumentException("entries must be ordered by increasing ordinal");
             previous = entry.ordinal();
-            entry.presentationTimestamp().ifPresent(value -> requireTimeBase(value.timeBase()));
-            entry.decodeTimestamp().ifPresent(value -> requireTimeBase(value.timeBase()));
-            entry.duration().ifPresent(value -> requireTimeBase(value.timeBase()));
+            entry.presentationTimestamp().ifPresent(value -> requireTimeBase(timeBase, value.timeBase()));
+            entry.decodeTimestamp().ifPresent(value -> requireTimeBase(timeBase, value.timeBase()));
+            entry.duration().ifPresent(value -> requireTimeBase(timeBase, value.timeBase()));
         }
     }
 
-    private void requireTimeBase(RationalTimeBase candidate) {
-        if (!timeBase.equals(candidate)) throw new IllegalArgumentException("all timestamps must use the result stream time base");
+    private static void requireTimeBase(RationalTimeBase expected, RationalTimeBase candidate) {
+        if (!expected.equals(candidate)) throw new IllegalArgumentException("all timestamps must use the result stream time base");
     }
 }
