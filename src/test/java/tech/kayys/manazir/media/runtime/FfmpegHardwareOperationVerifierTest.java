@@ -17,10 +17,9 @@ class FfmpegHardwareOperationVerifierTest {
     @Test
     void buildsAllowlistedVaapiCommandAndRecordsSuccessfulProcessEvidence() throws Exception {
         Path executable = script("""
-                printf '%s\\n' "$@" > "$MANAZIR_ARGS"
+                printf '%s\n' "$@"
                 exit 0
                 """);
-        Path args = tempDir.resolve("args.txt");
         HardwareEncodeRequest request = HardwareEncodeRequest.vaapiH264(Path.of("/dev/dri/renderD128"));
         // The fake executable validates process orchestration only, not hardware capability.
         var report = new FfmpegHardwareOperationVerifier(executable.toString()).verify(request);
@@ -28,6 +27,8 @@ class FfmpegHardwareOperationVerifierTest {
         assertTrue(report.operationVerified());
         assertEquals(HardwareOperationReport.Status.SUCCEEDED, report.status());
         assertEquals(HardwareEncodeRequest.Method.VAAPI, report.method());
+        assertTrue(report.diagnostic().contains("h264_vaapi"));
+        assertTrue(report.diagnostic().contains("/dev/dri/renderD128"));
     }
 
     @Test
