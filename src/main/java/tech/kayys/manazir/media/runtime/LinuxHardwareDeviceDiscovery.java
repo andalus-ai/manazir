@@ -55,7 +55,7 @@ public final class LinuxHardwareDeviceDiscovery {
             }
             List<HardwareDeviceDiscoveryReport.DeviceNode> nodes = candidates.stream()
                     .filter(Files::exists)
-                    .filter(Files::isRegularFileOrDevice)
+                    .filter(path -> Files.isRegularFile(path) || Files.isOther(path))
                     .sorted(Comparator.comparing(Path::toString))
                     .map(path -> new HardwareDeviceDiscoveryReport.DeviceNode(path,
                             Files.isReadable(path), Files.isWritable(path)))
@@ -107,8 +107,10 @@ public final class LinuxHardwareDeviceDiscovery {
 
     private static List<Path> glob(Path directory, String pattern) {
         if (!Files.isDirectory(directory)) return List.of();
-        try (Stream<Path> stream = Files.newDirectoryStream(directory, pattern).stream()) {
-            return stream.toList();
+        try (var entries = Files.newDirectoryStream(directory, pattern)) {
+            List<Path> result = new ArrayList<>();
+            for (Path entry : entries) result.add(entry);
+            return result;
         } catch (IOException ignored) {
             return List.of();
         }
