@@ -32,6 +32,8 @@ The handwritten Java 22 Maven build includes exact-time primitives, backend-neut
 
 `ExecutableAvailabilityCheck` explicitly smoke-tests an executable's `-version` command with a timeout. This proves only that the process can run; it does not prove codec/container support or any media operation.
 
+`LinuxHardwareDeviceDiscovery` optionally inventories Linux DRM render/card nodes and NVIDIA device nodes for advertised hardware methods. It reports only filesystem visibility and read/write access; it does not initialize a driver, validate codec compatibility, or claim hardware execution. Other operating systems are reported as unsupported by this Linux-specific implementation.
+
 `FfmpegCapabilityInspector` is a separate, explicit inspection step. It runs bounded `-version`, `-decoders`, `-encoders`, `-filters`, `-muxers`, `-demuxers`, and `-hwaccels` commands and returns an immutable `FfmpegCapabilityReport`. The report derives software operation capabilities from the corresponding tables: video/audio decode and encode, filter graph, scale, audio resampling, mux, and demux. Hardware acceleration method names are retained separately as build-advertisement evidence only; they do not prove a device exists, can be initialized, or can execute a particular codec operation. The report never adds `HARDWARE_ACCELERATION` to a provider descriptor. It can create a `MediaProviderDescriptor` for explicit registration; it does not mutate a registry or start media operations.
 
 The registry is connected to operation facades:
