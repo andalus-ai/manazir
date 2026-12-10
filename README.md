@@ -53,3 +53,10 @@ These subprocess adapters are not OS-level sandboxes. Do not expose them to host
 ## Build and architecture
 
 See [building Manazir](docs/development/BUILDING.md), [architecture overview](docs/architecture/ARCHITECTURE.md), [typed probe API](docs/architecture/MEDIA_PROBE_API.md), [typed frame-extraction API](docs/architecture/FRAME_EXTRACTION_API.md), [typed audio-extraction API](docs/architecture/AUDIO_EXTRACTION_API.md), [FFM foundation](docs/architecture/FFM_FOUNDATION.md), [Mermaid diagrams](docs/architecture/DIAGRAMS.md), and [roadmap](docs/roadmap/ROADMAP.md).
+
+
+## Hardware operation verification
+
+FfmpegHardwareOperationVerifier adds an explicit, bounded H.264 encode smoke test for VAAPI (an explicitly selected /dev/dri/renderD* node) and NVENC (CUDA device selection delegated to FFmpeg). Requests are typed and capped by dimensions, frame count, timeout and diagnostic output; arbitrary FFmpeg arguments and filter graphs are not accepted. The operation writes to FFmpeg's null muxer, so no media artifact is published.
+
+A successful report means that this exact FFmpeg initialization-and-encode command completed successfully on the current host. It is stronger than -hwaccels build advertisement and device-node visibility, but it is not a general codec matrix, hardware decode test, benchmark, persistent device guarantee, or proof that every input format works. The verifier does not mutate provider registries or grant HARDWARE_ACCELERATION automatically. Fake-executable tests cover command construction and process failure/timeout handling only; they do not claim that hardware is present.
