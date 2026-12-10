@@ -103,8 +103,10 @@ public final class FfprobeTimestampEnumerator implements MediaTimestampEnumerato
             List<MediaTimestampEntry> entries = new ArrayList<>();
             for (JsonNode node : records) {
                 if (!node.isObject()) continue;
-                int streamIndex = integer(node, "stream_index").orElse(request.streamIndex());
-                if (streamIndex != request.streamIndex()) continue;
+                Optional<Long> sourceStreamIndex = integer(node, "stream_index");
+                if (sourceStreamIndex.isEmpty()) throw new IOException("timestamp record is missing stream_index");
+                if (sourceStreamIndex.get() != request.streamIndex()) continue;
+                int streamIndex = request.streamIndex();
                 if (entries.size() >= request.maxEntries()) {
                     throw failure(MediaProbeException.Code.RESOURCE_LIMIT, "Timestamp count exceeds maxEntries=" + request.maxEntries(), null);
                 }
