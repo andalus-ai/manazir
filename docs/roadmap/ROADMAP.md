@@ -43,7 +43,9 @@ The roadmap separates portable handwritten media APIs from generated native ABI 
 - [x] Connect FFmpeg capability reports to evidence-bearing provider descriptors for explicit application registration.
 - [ ] Add a native FFM provider after reproducible `avformat`/`avcodec` bindings and ABI verification.
 - [x] Expose optional decoded-frame PTS and its rational filter-input time base in extracted frame artifacts.
-- [ ] Add packet timestamp provenance and typed multi-frame/stream timestamp enumeration.
+- [x] Define backend-neutral bounded packet/decoded-frame timestamp enumeration contracts with exact PTS/DTS/duration timebase semantics.
+- [ ] Implement FFprobe packet/frame timestamp enumeration with bounded JSON parsing and real-media fixtures.
+- [ ] Add packet-to-decoded-frame provenance correlation where the backend can establish it; never infer a one-to-one mapping.
 - [x] Extract one timestamped video frame to a caller-selected PNG/JPEG artifact using the FFmpeg process adapter.
 - [x] Extract a selected audio stream interval to caller-selected PCM WAV with bounded execution and output.
 - [x] Capture bounded FFmpeg stderr asynchronously and include useful diagnostics in structured failures.
