@@ -78,6 +78,14 @@ class MediaTimestampEnumerationContractTest {
                 0, MediaTimestampKind.PACKET, TB, entries);
         entries.clear();
         assertEquals(1, result.entries().size());
+        var duplicate = List.of(
+                new MediaTimestampEntry(0, Optional.of(new MediaTimestamp(0, TB)), Optional.empty(), Optional.empty(), false),
+                new MediaTimestampEntry(0, Optional.of(new MediaTimestamp(1, TB)), Optional.empty(), Optional.empty(), false));
+        assertThrows(IllegalArgumentException.class, () -> new MediaTimestampEnumerationResult(
+                URI.create("file:///a.mp4"), "fixture", 0, MediaTimestampKind.PACKET, TB, duplicate));
+        var nonZeroStart = List.of(new MediaTimestampEntry(1, Optional.of(new MediaTimestamp(1, TB)), Optional.empty(), Optional.empty(), false));
+        assertThrows(IllegalArgumentException.class, () -> new MediaTimestampEnumerationResult(
+                URI.create("file:///a.mp4"), "fixture", 0, MediaTimestampKind.PACKET, TB, nonZeroStart));
     }
 
     @Test
