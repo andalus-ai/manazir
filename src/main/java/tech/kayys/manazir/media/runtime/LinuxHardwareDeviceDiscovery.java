@@ -3,6 +3,7 @@ package tech.kayys.manazir.media.runtime;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -13,19 +14,13 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/**
- * Conservative Linux device-node inventory for FFmpeg-advertised hardware methods.
- * It performs filesystem metadata checks only: no native loading, ioctl, driver initialization,
- * subprocess execution, permission changes, or media operation.
- */
+/** Conservative Linux device-node inventory; metadata checks only, no driver initialization. */
 public final class LinuxHardwareDeviceDiscovery {
     private static final Pattern NVIDIA_DEVICE = Pattern.compile("nvidia[0-9]+");
     private final String operatingSystem;
     private final Path deviceRoot;
 
-    public LinuxHardwareDeviceDiscovery() {
-        this(System.getProperty("os.name", "unknown"), Path.of("/dev"));
-    }
+    public LinuxHardwareDeviceDiscovery() { this(System.getProperty("os.name", "unknown"), Path.of("/dev")); }
 
     public LinuxHardwareDeviceDiscovery(String operatingSystem, Path deviceRoot) {
         this.operatingSystem = operatingSystem == null ? "unknown" : operatingSystem;
@@ -55,7 +50,7 @@ public final class LinuxHardwareDeviceDiscovery {
             }
             List<HardwareDeviceDiscoveryReport.DeviceNode> nodes = candidates.stream()
                     .filter(Files::exists)
-                    .filter(path -> Files.isRegularFile(path) || Files.isOther(path))
+                    .filter(LinuxHardwareDeviceDiscovery::isRegularOrOther)
                     .sorted(Comparator.comparing(Path::toString))
                     .map(path -> new HardwareDeviceDiscoveryReport.DeviceNode(path,
                             Files.isReadable(path), Files.isWritable(path)))
@@ -99,10 +94,17 @@ public final class LinuxHardwareDeviceDiscovery {
         List<Path> nodes = new ArrayList<>();
         try (Stream<Path> stream = Files.list(deviceRoot)) {
             nodes.addAll(stream.filter(path -> NVIDIA_DEVICE.matcher(path.getFileName().toString()).matches()).toList());
-        } catch (IOException ignored) {
-            // An unreadable or absent device root is reported as no visible nodes.
-        }
+        } catch (IOException ignored) { }
         return nodes;
+    }
+
+    private static boolean isRegularOrOther(Path path) {
+        try {
+            BasicFileAttributes attributes = Files.readAttributes(path, BasicFileAttributes.class);
+            return attributes.isRegularFile() || attributes.isOther();
+        } catch (IOException ignored) {
+            return false;
+        }
     }
 
     private static List<Path> glob(Path directory, String pattern) {
@@ -111,8 +113,6 @@ public final class LinuxHardwareDeviceDiscovery {
             List<Path> result = new ArrayList<>();
             for (Path entry : entries) result.add(entry);
             return result;
-        } catch (IOException ignored) {
-            return List.of();
-        }
+        } catch (IOException ignored) { return List.of(); }
     }
 }
