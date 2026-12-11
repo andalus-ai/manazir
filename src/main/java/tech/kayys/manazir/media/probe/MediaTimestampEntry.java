@@ -4,12 +4,7 @@ import java.util.Objects;
 import java.util.Optional;
 import tech.kayys.manazir.media.time.MediaTimestamp;
 
-/**
- * One packet or decoded-frame timestamp observation.
- *
- * <p>Values retain their native stream time base. Missing PTS/DTS/duration
- * remain absent; callers must not synthesize timestamps from frame rate.</p>
- */
+/** One packet or decoded-frame timestamp observation, retaining integer ticks and stream time base. */
 public record MediaTimestampEntry(
         long ordinal,
         Optional<MediaTimestamp> presentationTimestamp,
@@ -27,12 +22,13 @@ public record MediaTimestampEntry(
         }
         var timeBase = presentationTimestamp.map(MediaTimestamp::timeBase)
                 .orElseGet(() -> decodeTimestamp.orElseThrow().timeBase());
-        decodeTimestamp.ifPresent(value -> {
-            if (!value.timeBase().equals(timeBase)) throw new IllegalArgumentException("PTS and DTS must use the same stream time base");
-        });
-        duration.ifPresent(value -> {
+        if (decodeTimestamp.isPresent() && !decodeTimestamp.get().timeBase().equals(timeBase)) {
+            throw new IllegalArgumentException("PTS and DTS must use the same stream time base");
+        }
+        if (duration.isPresent()) {
+            MediaTimestamp value = duration.get();
             if (!value.timeBase().equals(timeBase)) throw new IllegalArgumentException("duration must use the same stream time base");
             if (value.ticks() < 0) throw new IllegalArgumentException("duration must not be negative");
-        });
+        }
     }
 }
