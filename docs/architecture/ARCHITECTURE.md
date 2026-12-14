@@ -23,6 +23,10 @@ Constructing API values/services does not load native libraries. Explicit initia
 - Typed options and structured diagnostics; no arbitrary shell strings.
 - Every long operation supports bounded resources, progress, cancellation and cleanup.
 
+## Cancellation contract
+
+`tech.kayys.manazir.media.operation` defines a backend-neutral cooperative cancellation signal and its thread-safe source. Cancellation is monotonic, may carry an optional reason, and supports listeners so a provider can terminate an active child process promptly. A listener registered after cancellation runs immediately; listener failures do not prevent other listeners from running. `MediaCancellationToken.NONE` is the no-cancellation default. This contract is not yet wired into the existing probe/extraction request records or process adapters: their current timeouts and resource limits remain mandatory and independent. Adapter integration must map caller cancellation to the existing structured `CANCELLED` failures, terminate the process tree, and remove unpublished temporary artifacts.
+
 ## Typed media contracts
 The public probe port lives under `tech.kayys.manazir.media.probe`; the initial process implementation is `FfprobeMediaProbe` and supports local-file metadata probing. The frame-extraction port lives under `tech.kayys.manazir.media.extract`; `FfmpegFrameExtractor` implements single-frame extraction to a caller-selected image artifact. These are process adapters, not native FFM implementations and not OS-level sandboxes.
 
