@@ -20,8 +20,10 @@ public record MediaTimestampEntry(
         if (presentationTimestamp.isEmpty() && decodeTimestamp.isEmpty()) {
             throw new IllegalArgumentException("at least one of PTS or DTS must be present");
         }
-        var timeBase = presentationTimestamp.map(MediaTimestamp::timeBase)
-                .orElseGet(() -> decodeTimestamp.orElseThrow().timeBase());
+        // Avoid capturing reassigned compact-constructor parameters in a lambda.
+        var timeBase = presentationTimestamp.isPresent()
+                ? presentationTimestamp.get().timeBase()
+                : decodeTimestamp.orElseThrow().timeBase();
         if (decodeTimestamp.isPresent() && !decodeTimestamp.get().timeBase().equals(timeBase)) {
             throw new IllegalArgumentException("PTS and DTS must use the same stream time base");
         }
