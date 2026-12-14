@@ -17,16 +17,16 @@ class MediaTimestampEnumerationContractTest {
     void requestRequiresValidStreamAndFiniteResourceBudgets() {
         URI source = URI.create("file:///media/sample.mkv");
         assertThrows(IllegalArgumentException.class, () ->
-                new MediaTimestampEnumerationRequest(source, -1, MediaTimestampKind.PACKET,
+                new MediaTimestampEnumerationRequest(source, -1, MediaTimestampKind.PACKET, TB,
                         Duration.ofSeconds(2), 10, 4096));
         assertThrows(IllegalArgumentException.class, () ->
-                new MediaTimestampEnumerationRequest(source, 0, MediaTimestampKind.PACKET,
+                new MediaTimestampEnumerationRequest(source, 0, MediaTimestampKind.PACKET, TB,
                         Duration.ZERO, 10, 4096));
         assertThrows(IllegalArgumentException.class, () ->
-                new MediaTimestampEnumerationRequest(source, 0, MediaTimestampKind.PACKET,
-                        Duration.ofSeconds(2), 1_000_001, 4096));
+                new MediaTimestampEnumerationRequest(source, 0, MediaTimestampKind.PACKET, TB,
+                        Duration.ofSeconds(2), 100_001, 4096));
         assertThrows(IllegalArgumentException.class, () ->
-                new MediaTimestampEnumerationRequest(source, 0, MediaTimestampKind.DECODED_FRAME,
+                new MediaTimestampEnumerationRequest(source, 0, MediaTimestampKind.DECODED_FRAME, TB,
                         Duration.ofSeconds(2), 10, 0));
     }
 
