@@ -95,3 +95,21 @@ flowchart TD
  O --> R[Complete result or structured resource-limit failure]
  R --> C[Consumer correlates only with explicit evidence]
 ```
+
+
+## Cooperative cancellation lifecycle
+```mermaid
+sequenceDiagram
+ participant Caller
+ participant Source as MediaCancellationSource
+ participant Token as MediaCancellationToken
+ participant Adapter as Media process adapter
+ participant Child as FFmpeg / FFprobe child
+ Caller->>Source: cancel(reason)
+ Source->>Token: cancellation becomes visible
+ Source-->>Adapter: invoke registered cancellation listener
+ Adapter->>Child: terminate process tree
+ Adapter->>Adapter: delete temporary, unpublished output
+ Adapter-->>Caller: structured CANCELLED failure
+ Note over Adapter,Child: Timeout and resource ceilings remain independent safeguards
+```
