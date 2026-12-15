@@ -28,7 +28,7 @@ public record MediaTimestampEntry(
             throw new IllegalArgumentException("PTS and DTS must use the same stream time base");
         }
         if (duration.isPresent()) {
-            MediaTimestamp value = duration.get();
+            MediaTimestamp value = duration.orElseThrow();
             if (!value.timeBase().equals(timeBase)) throw new IllegalArgumentException("duration must use the same stream time base");
             if (value.ticks() < 0) throw new IllegalArgumentException("duration must not be negative");
         }
